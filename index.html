@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#e85d4a">
+  <meta name="description" content="山手線の駅をランダムに選ぶルーレット旅ゲーム">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="山手線ルーレット">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23e85d4a'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='white' stroke-width='6'/%3E%3Ccircle cx='50' cy='18' r='6' fill='white'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23e85d4a'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='white' stroke-width='6'/%3E%3Ccircle cx='50' cy='18' r='6' fill='white'/%3E%3C/svg%3E">
+  <title>山手線ルーレット旅</title>
+  <style>
+    /* ===== リセット & ベース ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #e85d4a;
+      --primary-dark: #c94a38;
+      --accent: #2d9cdb;
+      --success: #27ae60;
+      --bg: #fef6f0;
+      --card: #ffffff;
+      --text: #2c3e50;
+      --text-muted: #7f8c8d;
+      --border: #f0e6de;
+      --shadow: 0 4px 20px rgba(232, 93, 74, 0.12);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: var(--bg);
+      background-image: radial-gradient(circle at 20% 20%, rgba(232, 93, 74, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(45, 156, 219, 0.08) 0%, transparent 50%);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ===== カード ===== */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+
+    /* ===== ヘッダー ===== */
+    .header {
+      text-align: center;
+      padding: 8px 0 4px;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+    }
+
+    .header .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .train-icon {
+      font-size: 2rem;
+      margin-bottom: 4px;
+    }
+
+    /* ===== 駅名表示 ===== */
+    .station-display {
+      text-align: center;
+      padding: 28px 16px;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .station-name {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: var(--text);
+      transition: none;
+      line-height: 1.2;
+    }
+
+    .station-name.spinning {
+      font-size: 1.8rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
+    .station-name.result {
+      animation: resultPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+                 resultFade 0.4s ease forwards;
+      color: var(--primary);
+    }
+
+    @keyframes resultPop {
+      0%   { transform: scale(0.6); opacity: 0; }
+      60%  { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes resultFade {
+      0%   { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    .station-suffix {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* ===== ボタン ===== */
+    .btn-start {
+      width: 100%;
+      padding: 18px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(232, 93, 74, 0.35);
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      letter-spacing: 0.05em;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-start:active:not(:disabled) {
+      transform: scale(0.97);
+      box-shadow: 0 2px 8px rgba(232, 93, 74, 0.3);
+    }
+
+    .btn-start:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ===== モード切替 ===== */
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      background: #f5f0ec;
+      border-radius: var(--radius-sm);
+      padding: 4px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+      transition: background 0.2s, color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mode-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .mode-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ===== 状態表示 ===== */
+    .status-area {
+      min-height: 48px;
+    }
+
+    .status-message {
+      font-size: 0.9rem;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: #f8f4f1;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .status-message.info { background: #ebf5fb; color: #1a5276; }
+    .status-message.success { background: #eafaf1; color: #1e8449; }
+    .status-message.warning { background: #fef9e7; color: #9a7d0a; }
+    .status-message.error { background: #fdedec; color: #922b21; }
+    .status-message.mission { background: #fff0ee; color: var(--primary-dark); border: 1px solid rgba(232,93,74,0.2); }
+
+    .countdown {
+      font-size: 1.4rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      margin-top: 6px;
+      letter-spacing: 0.05em;
+    }
+
+    .countdown-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* ===== 統計 ===== */
+    .stats-row {
+      display: flex;
+      justify-content: space-around;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .stat-item .stat-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-item .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== 制覇 ===== */
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .conquest-rate {
+      font-size: 0.85rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .conquest-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 400px) {
+      .conquest-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .conquest-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 4px;
+      border-radius: 8px;
+      background: #f8f4f1;
+      font-size: 0.72rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    .conquest-item.conquered {
+      background: #eafaf1;
+      color: var(--success);
+    }
+
+    .conquest-item .check {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .conquest-item .name {
+      text-align: center;
+      word-break: keep-all;
+    }
+
+    /* ===== 履歴 ===== */
+    .history-list {
+      list-style: none;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    .history-item:last-child { border-bottom: none; }
+
+    .history-date { color: var(--text-muted); font-size: 0.8rem; }
+    .history-station { font-weight: 700; }
+
+    .history-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 16px 0;
+    }
+
+    /* ===== GPS ボタン ===== */
+    .btn-gps {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: #ebf5fb;
+      border: 1px solid rgba(45,156,219,0.3);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-gps:active { opacity: 0.8; }
+
+    /* ===== フッター ===== */
+    .footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- タイトル -->
+    <header class="header">
+      <div class="train-icon">🚃</div>
+      <h1>山手線ルーレット旅</h1>
+      <p class="subtitle">次の目的地はどこ？</p>
+    </header>
+
+    <!-- 駅名表示 -->
+    <div class="card station-display">
+      <div>
+        <div id="stationName" class="station-name">？</div>
+        <div id="stationSuffix" class="station-suffix">駅</div>
+      </div>
+    </div>
+
+    <!-- スタートボタン -->
+    <button id="btnStart" class="btn-start" type="button">スタート</button>
+
+    <!-- モード切替 -->
+    <div class="card">
+      <div class="mode-switch" role="group" aria-label="モード選択">
+        <button id="btnModeNormal" class="mode-btn active" type="button">通常モード</button>
+        <button id="btnModeChallenge" class="mode-btn" type="button">現地到着チャレンジ</button>
+      </div>
+    </div>
+
+    <!-- 状態表示 -->
+    <div class="card status-area">
+      <div id="statusMessage" class="status-message info">
+        スタートボタンを押してルーレットを回しましょう！
+      </div>
+      <div id="countdownArea" style="display:none;">
+        <div class="countdown-label">次回抽選可能まで</div>
+        <div id="countdown" class="countdown">00:00:00</div>
+      </div>
+      <button id="btnGps" class="btn-gps" type="button" style="display:none;">
+        📍 現在地を確認して到着判定
+      </button>
+    </div>
+
+    <!-- 統計 -->
+    <div class="card">
+      <div class="stats-row">
+        <div class="stat-item">
+          <div id="statConquered" class="stat-value">0</div>
+          <div class="stat-label">制覇駅数</div>
+        </div>
+        <div class="stat-item">
+          <div id="statRate" class="stat-value">0%</div>
+          <div class="stat-label">制覇率</div>
+        </div>
+        <div class="stat-item">
+          <div id="statChallenges" class="stat-value">0</div>
+          <div class="stat-label">総チャレンジ回数</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 制覇状況 -->
+    <div class="card">
+      <div class="section-title">
+        <span>制覇状況</span>
+        <span id="conquestSummary" class="conquest-rate">0 / 30駅</span>
+      </div>
+      <div id="conquestGrid" class="conquest-grid"></div>
+    </div>
+
+    <!-- 履歴 -->
+    <div class="card">
+      <div class="section-title">抽選履歴</div>
+      <ul id="historyList" class="history-list">
+        <li class="history-empty">まだ履歴がありません</li>
+      </ul>
+    </div>
+
+    <footer class="footer">山手線ルーレット旅 v1.0</footer>
+  </div>
+
+  <script>
+    /* ============================================================
+     * 定数定義
+     * ============================================================ */
+
+    /** アプリモード */
+    const MODE = {
+      NORMAL: 'normal',
+      CHALLENGE: 'challenge'
+    };
+
+    /** チャレンジモードのミッション状態 */
+    const MISSION_STATE = {
+      IDLE: 'idle',           // 抽選可能
+      ACTIVE: 'active',       // ミッション中（到着待ち）
+      COOLDOWN: 'cooldown'    // 到着後クールダウン中
+    };
+
+    /** LocalStorage キー */
+    const STORAGE_KEY = 'yamanote_roulette_v1';
+
+    /** 到着判定半径（メートル） */
+    const ARRIVAL_RADIUS_M = 500;
+
+    /** 到着後クールダウン時間（ミリ秒）= 1時間 */
+    const COOLDOWN_MS = 60 * 60 * 1000;
+
+    /** ルーレット高速フェーズの間隔（ms） */
+    const SPIN_FAST_INTERVAL = 100;
+
+    /** ルーレット高速フェーズの回数（約2秒） */
+    const SPIN_FAST_COUNT = 20;
+
+    /** ルーレット減速フェーズの間隔配列（最後の1秒間） */
+    const SPIN_SLOW_INTERVALS = [100, 150, 250, 400, 600];
+
+    /**
+     * 山手線全30駅の座標データ
+     * 出典: 駅データ.jp ベースの公開API座標（train.teraren.com）
+     */
+    const STATIONS = [
+      { name: '東京',         lat: 35.681391, lng: 139.766103 },
+      { name: '神田',         lat: 35.691173, lng: 139.770641 },
+      { name: '秋葉原',       lat: 35.698619, lng: 139.773288 },
+      { name: '御徒町',       lat: 35.707282, lng: 139.774727 },
+      { name: '上野',         lat: 35.713790, lng: 139.777043 },
+      { name: '鶯谷',         lat: 35.721484, lng: 139.778015 },
+      { name: '日暮里',       lat: 35.727908, lng: 139.771287 },
+      { name: '西日暮里',     lat: 35.731954, lng: 139.766857 },
+      { name: '田端',         lat: 35.737781, lng: 139.761229 },
+      { name: '駒込',         lat: 35.736825, lng: 139.748053 },
+      { name: '巣鴨',         lat: 35.733445, lng: 139.739303 },
+      { name: '大塚',         lat: 35.731412, lng: 139.728584 },
+      { name: '池袋',         lat: 35.730256, lng: 139.711086 },
+      { name: '目白',         lat: 35.720476, lng: 139.706228 },
+      { name: '高田馬場',     lat: 35.712677, lng: 139.703715 },
+      { name: '新大久保',     lat: 35.700875, lng: 139.700261 },
+      { name: '新宿',         lat: 35.689729, lng: 139.700464 },
+      { name: '代々木',       lat: 35.683061, lng: 139.702042 },
+      { name: '原宿',         lat: 35.670646, lng: 139.702592 },
+      { name: '渋谷',         lat: 35.658871, lng: 139.701238 },
+      { name: '恵比寿',       lat: 35.646685, lng: 139.710070 },
+      { name: '目黒',         lat: 35.633923, lng: 139.715775 },
+      { name: '五反田',       lat: 35.625974, lng: 139.723822 },
+      { name: '大崎',         lat: 35.619772, lng: 139.728439 },
+      { name: '品川',         lat: 35.628760, lng: 139.738999 },
+      { name: '高輪ゲートウェイ', lat: 35.635500, lng: 139.740700 },
+      { name: '田町',         lat: 35.645736, lng: 139.747575 },
+      { name: '浜松町',       lat: 35.655391, lng: 139.757135 },
+      { name: '新橋',         lat: 35.666195, lng: 139.758587 },
+      { name: '有楽町',       lat: 35.675441, lng: 139.763806 }
+    ];
+
+    const TOTAL_STATIONS = STATIONS.length;
+
+    /* ============================================================
+     * アプリ状態
+     * ============================================================ */
+
+    let state = {
+      mode: MODE.NORMAL,
+      missionStation: null,
+      missionState: MISSION_STATE.IDLE,
+      arrivedFlag: false,
+      arrivalTime: null,
+      nextSpinTime: null,
+      conqueredStations: [],
+      history: [],
+      totalChallenges: 0,
+      lastDisplayStation: null
+    };
+
+    let isSpinning = false;
+    let countdownTimer = null;
+    let gpsWatchId = null;
+    let storageAvailable = true;
+
+    /* ============================================================
+     * DOM 要素
+     * ============================================================ */
+
+    const el = {
+      stationName: document.getElementById('stationName'),
+      stationSuffix: document.getElementById('stationSuffix'),
+      btnStart: document.getElementById('btnStart'),
+      btnModeNormal: document.getElementById('btnModeNormal'),
+      btnModeChallenge: document.getElementById('btnModeChallenge'),
+      statusMessage: document.getElementById('statusMessage'),
+      countdownArea: document.getElementById('countdownArea'),
+      countdown: document.getElementById('countdown'),
+      btnGps: document.getElementById('btnGps'),
+      statConquered: document.getElementById('statConquered'),
+      statRate: document.getElementById('statRate'),
+      statChallenges: document.getElementById('statChallenges'),
+      conquestSummary: document.getElementById('conquestSummary'),
+      conquestGrid: document.getElementById('conquestGrid'),
+      historyList: document.getElementById('historyList')
+    };
+
+    /* ============================================================
+     * LocalStorage 操作
+     * ============================================================ */
+
+    /** LocalStorage が利用可能か確認 */
+    function checkStorageAvailable() {
+      try {
+        const testKey = '__storage_test__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    /** 状態を LocalStorage に保存 */
+    function saveState() {
+      if (!storageAvailable) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        storageAvailable = false;
+        showStatus('データの保存に失敗しました。プライベートブラウズモードでは保存できない場合があります。', 'warning');
+      }
+    }
+
+    /** LocalStorage から状態を復元 */
+    function loadState() {
+      if (!storageAvailable) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          state = { ...state, ...saved };
+        }
+      } catch (e) {
+        showStatus('保存データの読み込みに失敗しました。', 'warning');
+      }
+    }
+
+    /* ============================================================
+     * ユーティリティ
+     * ============================================================ */
+
+    /** ランダムな駅を取得（直前と同じ駅は避ける） */
+    function getRandomStation(excludeName) {
+      let station;
+      let attempts = 0;
+      do {
+        station = STATIONS[Math.floor(Math.random() * STATIONS.length)];
+        attempts++;
+      } while (station.name === excludeName && attempts < 10 && STATIONS.length > 1);
+      return station;
+    }
+
+    /**
+     * Haversine 公式で2点間の距離（メートル）を計算
+     */
+    function calcDistanceM(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    /** 日時を YYYY/MM/DD 形式にフォーマット */
+    function formatDate(date) {
+      const d = new Date(date);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}/${m}/${day}`;
+    }
+
+    /** 残り時間を HH:MM:SS 形式にフォーマット */
+    function formatCountdown(ms) {
+      if (ms <= 0) return '00:00:00';
+      const totalSec = Math.ceil(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    /** 指定ミリ秒だけ待機する Promise */
+    function delay(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    /* ============================================================
+     * UI 更新
+     * ============================================================ */
+
+    /** 駅名表示を更新 */
+    function displayStation(name, className) {
+      el.stationName.textContent = name;
+      el.stationName.className = 'station-name' + (className ? ' ' + className : '');
+      el.stationSuffix.style.display = name === '？' ? 'none' : 'block';
+    }
+
+    /** ステータスメッセージを表示 */
+    function showStatus(message, type = 'info') {
+      el.statusMessage.textContent = message;
+      el.statusMessage.className = 'status-message ' + type;
+    }
+
+    /** スタートボタンの有効/無効を更新 */
+    function updateStartButton() {
+      const canSpin = canStartRoulette();
+      el.btnStart.disabled = isSpinning || !canSpin;
+      el.btnStart.textContent = isSpinning ? '回転中...' : 'スタート';
+    }
+
+    /** ルーレット開始可能か判定 */
+    function canStartRoulette() {
+      if (state.mode === MODE.NORMAL) return true;
+      if (state.missionState === MISSION_STATE.IDLE) return true;
+      if (state.missionState === MISSION_STATE.COOLDOWN) {
+        return state.nextSpinTime && Date.now() >= state.nextSpinTime;
+      }
+      return false;
+    }
+
+    /** モードボタンの表示を更新 */
+    function updateModeButtons() {
+      el.btnModeNormal.classList.toggle('active', state.mode === MODE.NORMAL);
+      el.btnModeChallenge.classList.toggle('active', state.mode === MODE.CHALLENGE);
+      const lockMode = isSpinning || state.missionState === MISSION_STATE.ACTIVE;
+      el.btnModeNormal.disabled = lockMode;
+      el.btnModeChallenge.disabled = lockMode;
+    }
+
+    /** 統計・制覇・履歴を描画 */
+    function renderAll() {
+      renderStats();
+      renderConquest();
+      renderHistory();
+      updateStatusArea();
+      updateStartButton();
+      updateModeButtons();
+    }
+
+    /** 統計エリアを更新 */
+    function renderStats() {
+      const conquered = state.conqueredStations.length;
+      const rate = Math.round((conquered / TOTAL_STATIONS) * 100);
+      el.statConquered.textContent = conquered;
+      el.statRate.textContent = rate + '%';
+      el.statChallenges.textContent = state.totalChallenges;
+      el.conquestSummary.textContent = `${conquered} / ${TOTAL_STATIONS}駅（${rate}%）`;
+    }
+
+    /** 制覇グリッドを描画 */
+    function renderConquest() {
+      el.conquestGrid.innerHTML = STATIONS.map((station) => {
+        const conquered = state.conqueredStations.includes(station.name);
+        return `<div class="conquest-item${conquered ? ' conquered' : ''}">
+          <span class="check">${conquered ? '✓' : '□'}</span>
+          <span class="name">${station.name}</span>
+        </div>`;
+      }).join('');
+    }
+
+    /** 履歴リストを描画 */
+    function renderHistory() {
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = '<li class="history-empty">まだ履歴がありません</li>';
+        return;
+      }
+      el.historyList.innerHTML = state.history
+        .slice()
+        .reverse()
+        .map((item) => `
+          <li class="history-item">
+            <span class="history-date">${formatDate(item.date)}</span>
+            <span class="history-station">${item.station}駅</span>
+          </li>
+        `).join('');
+    }
+
+    /** 状態表示エリアを更新 */
+    function updateStatusArea() {
+      el.btnGps.style.display = 'none';
+      el.countdownArea.style.display = 'none';
+
+      if (state.mode === MODE.NORMAL) {
+        showStatus('通常モード：何度でもルーレットを回せます！', 'info');
+        return;
+      }
+
+      // チャレンジモード
+      if (state.missionState === MISSION_STATE.ACTIVE && state.missionStation) {
+        showStatus(
+          `現在のミッション：${state.missionStation}駅\n到着するまで次のルーレットは回せません`,
+          'mission'
+        );
+        el.btnGps.style.display = 'block';
+        return;
+      }
+
+      if (state.missionState === MISSION_STATE.COOLDOWN && state.nextSpinTime) {
+        const remaining = state.nextSpinTime - Date.now();
+        if (remaining > 0) {
+          showStatus('到着しました！次のルーレットまでお待ちください。', 'success');
+          el.countdownArea.style.display = 'block';
+          el.countdown.textContent = formatCountdown(remaining);
+          startCountdownTimer();
+          return;
+        } else {
+          // クールダウン終了 → 自動解放
+          releaseCooldown();
+        }
+      }
+
+      showStatus('チャレンジモード：実際に駅へ行ってから次のルーレットを回しましょう！', 'info');
+    }
+
+    /** クールダウン終了処理 */
+    function releaseCooldown() {
+      state.missionState = MISSION_STATE.IDLE;
+      state.missionStation = null;
+      state.arrivedFlag = false;
+      state.arrivalTime = null;
+      state.nextSpinTime = null;
+      saveState();
+      stopGpsWatch();
+      showStatus('クールダウンが終了しました。次のルーレットが回せます！', 'success');
+      updateStartButton();
+      updateModeButtons();
+    }
+
+    /** カウントダウンタイマーを開始 */
+    function startCountdownTimer() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        if (!state.nextSpinTime) {
+          clearInterval(countdownTimer);
+          return;
+        }
+        const remaining = state.nextSpinTime - Date.now();
+        if (remaining <= 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          releaseCooldown();
+          renderAll();
+        } else {
+          el.countdown.textContent = formatCountdown(remaining);
+        }
+      }, 1000);
+    }
+
+    /* ============================================================
+     * ルーレット
+     * ============================================================ */
+
+    /**
+     * ルーレットを実行
+     * 高速フェーズ（100ms × 20回）→ 減速フェーズ（100→150→250→400→600ms）
+     * 各ステップでランダム表示し、最終停止時に結果を確定
+     */
+    async function spinRoulette() {
+      if (isSpinning || !canStartRoulette()) return;
+
+      isSpinning = true;
+      updateStartButton();
+      displayStation('…', 'spinning');
+
+      let lastShown = state.lastDisplayStation;
+
+      // 高速フェーズ
+      for (let i = 0; i < SPIN_FAST_COUNT; i++) {
+        const station = getRandomStation(lastShown);
+        lastShown = station.name;
+        displayStation(station.name, 'spinning');
+        await delay(SPIN_FAST_INTERVAL);
+      }
+
+      // 減速フェーズ（最後の1秒間）
+      for (const interval of SPIN_SLOW_INTERVALS) {
+        const station = getRandomStation(lastShown);
+        lastShown = station.name;
+        displayStation(station.name, 'spinning');
+        await delay(interval);
+      }
+
+      // 最終結果を確定（この時点で初めて結果が決まる）
+      const result = getRandomStation(lastShown);
+      state.lastDisplayStation = result.name;
+      displayStation(result.name, 'result');
+
+      // 履歴・統計を更新
+      state.history.push({ date: Date.now(), station: result.name });
+      state.totalChallenges++;
+
+      // チャレンジモード：ミッション設定
+      if (state.mode === MODE.CHALLENGE) {
+        state.missionStation = result.name;
+        state.missionState = MISSION_STATE.ACTIVE;
+        state.arrivedFlag = false;
+        startGpsWatch();
+      }
+
+      saveState();
+      isSpinning = false;
+      renderAll();
+    }
+
+    /* ============================================================
+     * GPS 到着判定
+     * ============================================================ */
+
+    /** GPS エラーメッセージを取得 */
+    function getGpsErrorMessage(error) {
+      switch (error.code) {
+        case error.PERMISSION_DENIED:
+          return '位置情報の利用が拒否されました。ブラウザの設定で位置情報を許可してください。';
+        case error.POSITION_UNAVAILABLE:
+          return '位置情報を取得できませんでした。屋外や電波の良い場所でお試しください。';
+        case error.TIMEOUT:
+          return '位置情報の取得がタイムアウトしました。もう一度お試しください。';
+        default:
+          return '位置情報の取得に失敗しました。';
+      }
+    }
+
+    /** 現在地を取得して到着判定 */
+    function checkArrival() {
+      if (!navigator.geolocation) {
+        showStatus('お使いのブラウザは位置情報（GPS）に対応していません。', 'error');
+        return;
+      }
+
+      showStatus('位置情報を取得中...', 'info');
+      el.btnGps.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          el.btnGps.disabled = false;
+          handlePosition(position.coords.latitude, position.coords.longitude);
+        },
+        (error) => {
+          el.btnGps.disabled = false;
+          showStatus(getGpsErrorMessage(error), 'error');
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+      );
+    }
+
+    /** 取得した座標で到着判定を実行 */
+    function handlePosition(lat, lng) {
+      if (state.missionState !== MISSION_STATE.ACTIVE || !state.missionStation) return;
+
+      const missionData = STATIONS.find((s) => s.name === state.missionStation);
+      if (!missionData) return;
+
+      const distance = calcDistanceM(lat, lng, missionData.lat, missionData.lng);
+
+      if (distance <= ARRIVAL_RADIUS_M) {
+        onArrivalSuccess();
+      } else {
+        const distText = distance < 1000
+          ? `${Math.round(distance)}m`
+          : `${(distance / 1000).toFixed(1)}km`;
+        showStatus(
+          `${state.missionStation}駅まであと約${distText}です。駅から500m以内に入ると到着判定されます。`,
+          'warning'
+        );
+      }
+    }
+
+    /** 到着成功時の処理 */
+    function onArrivalSuccess() {
+      const stationName = state.missionStation;
+
+      // 制覇登録
+      if (!state.conqueredStations.includes(stationName)) {
+        state.conqueredStations.push(stationName);
+      }
+
+      // クールダウン設定
+      state.arrivedFlag = true;
+      state.arrivalTime = Date.now();
+      state.nextSpinTime = Date.now() + COOLDOWN_MS;
+      state.missionState = MISSION_STATE.COOLDOWN;
+
+      saveState();
+      stopGpsWatch();
+
+      displayStation(stationName, 'result');
+      showStatus(`🎉 到着しました！${stationName}駅を制覇！`, 'success');
+      renderAll();
+    }
+
+    /** GPS ウォッチを開始（バックグラウンドで到着監視） */
+    function startGpsWatch() {
+      if (!navigator.geolocation || state.mode !== MODE.CHALLENGE) return;
+      if (state.missionState !== MISSION_STATE.ACTIVE) return;
+      stopGpsWatch();
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (position) => {
+          handlePosition(position.coords.latitude, position.coords.longitude);
+        },
+        () => { /* サイレントに失敗（手動ボタンで再試行可能） */ },
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
+      );
+    }
+
+    /** GPS ウォッチを停止 */
+    function stopGpsWatch() {
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+    }
+
+    /* ============================================================
+     * モード切替
+     * ============================================================ */
+
+    function setMode(mode) {
+      if (isSpinning) return;
+      if (state.mode === MODE.CHALLENGE && state.missionState === MISSION_STATE.ACTIVE) return;
+
+      state.mode = mode;
+      if (mode === MODE.NORMAL) {
+        stopGpsWatch();
+      } else if (mode === MODE.CHALLENGE && state.missionState === MISSION_STATE.ACTIVE) {
+        startGpsWatch();
+      }
+      saveState();
+      renderAll();
+    }
+
+    /* ============================================================
+     * イベント登録 & 初期化
+     * ============================================================ */
+
+    function init() {
+      storageAvailable = checkStorageAvailable();
+      if (!storageAvailable) {
+        showStatus('LocalStorage が利用できません。データは保存されません。', 'warning');
+      }
+
+      loadState();
+
+      // クールダウン中ならタイマー再開
+      if (state.missionState === MISSION_STATE.COOLDOWN && state.nextSpinTime) {
+        if (Date.now() >= state.nextSpinTime) {
+          releaseCooldown();
+        }
+      }
+
+      // ミッション中なら駅名を復元
+      if (state.missionState === MISSION_STATE.ACTIVE && state.missionStation) {
+        displayStation(state.missionStation, 'result');
+        startGpsWatch();
+      } else if (state.missionState === MISSION_STATE.COOLDOWN && state.missionStation) {
+        displayStation(state.missionStation, 'result');
+      }
+
+      renderAll();
+
+      el.btnStart.addEventListener('click', spinRoulette);
+      el.btnModeNormal.addEventListener('click', () => setMode(MODE.NORMAL));
+      el.btnModeChallenge.addEventListener('click', () => setMode(MODE.CHALLENGE));
+      el.btnGps.addEventListener('click', checkArrival);
+
+      // Service Worker 登録
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {
+          /* ローカル file:// では失敗するため無視 */
+        });
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

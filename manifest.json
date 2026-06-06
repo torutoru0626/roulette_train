@@ -1,0 +1,26 @@
+{
+  "name": "山手線ルーレット旅",
+  "short_name": "山手線ルーレット",
+  "description": "山手線の駅をランダムに選ぶルーレット旅ゲーム。友人や夫婦で街歩きを楽しもう！",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fef6f0",
+  "theme_color": "#e85d4a",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23e85d4a'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='white' stroke-width='10'/%3E%3Ccircle cx='96' cy='34' r='12' fill='white'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%23e85d4a'/%3E%3Ccircle cx='256' cy='256' r='155' fill='none' stroke='white' stroke-width='24'/%3E%3Ccircle cx='256' cy='90' r='32' fill='white'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
